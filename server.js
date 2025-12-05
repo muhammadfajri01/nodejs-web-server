@@ -1,36 +1,59 @@
 const http = require("http");
+const { json } = require("stream/consumers");
 
 const requestListener = function (req, res) {
-  res.setHeader("Content-Type", "text/html");
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Powered-By", "NodeJS");
 
-  res.statusCode = 200;
+  const { method, url } = req;
 
-  const { method } = req;
+  if (url === "/") {
+    if (method === "GET") {
+      res.statusCode = 200;
+      res.end(
+        JSON.stringify({
+          message: "Ini adalah homepage",
+        })
+      );
+    } else {
+      res.statusCode = 400;
+      res.end(
+        JSON.stringify({
+          message: `Halaman tidak dapat diakses dengan ${method} request`,
+        })
+      );
+    }
+  } else if (url === "/about") {
+    if (method === "GET") {
+      res.end(JSON.stringify({ message: "Halo! ini adalah halaman about" }));
+      res.statusCode = 200;
+    } else if (method === "POST") {
+      let body = [];
+      req.on("data", (chunk) => {
+        body.push(chunk);
+      });
 
-  if (method === "GET") {
-    res.end("<h1>Hello!</h1>");
-  }
-
-  if (method === "POST") {
-    let body = [];
-
-    req.on("data", (chunk) => {
-      body.push(chunk);
-    });
-
-    req.on("end", () => {
-      body = Buffer.concat(body).toString();
-      const { name } = JSON.parse(body);
-      res.end(`<h1>Hai, ${name}!</h1>`);
-    });
-  }
-
-  if (method === "PUT") {
-    res.end("<h1>holaa!</h1>");
-  }
-
-  if (method === "DELETE") {
-    res.end("<h1>konichiwa!</h1>");
+      req.on("end", () => {
+        body = Buffer.concat(body).toString();
+        const { name } = JSON.parse(body);
+        res.statusCode = 200;
+        res.end(JSON.stringify({ message: `Halo, ${name}! Ini adalah halaman about` }));
+      });
+    } else {
+      res.statusCode = 400;
+      res.end(
+        JSON.stringify({
+          message: `Halaman tidak dapat diakses dengan ${method} request`,
+        })
+      );
+    }
+  } else {
+    res.statusCode = 404;
+    res.end(
+      JSON.stringify({
+        message: "Halaman tidak ditemukan!",
+      })
+    );
   }
 };
 
